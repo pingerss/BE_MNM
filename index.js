@@ -30,9 +30,9 @@ const db = mysql.createPool({
 // Kiểm tra kết nối thử (Optional)
 db.getConnection((err, conn) => {
     if (err) {
-        console.error('❌ Lỗi kết nối Database:', err.message);
+        console.error(' Lỗi kết nối Database:', err.message);
     } else {
-        console.log('✅ Đã kết nối thành công với MySQL!');
+        console.log(' Đã kết nối thành công với MySQL!');
         conn.release();
     }
 });
@@ -76,6 +76,42 @@ app.post('/api/books', (req, res) => {
             bookId: result.insertId,
             data: req.body 
         });
+    });
+});
+
+app.put('/api/books/:id', (req, res) => {
+    const { id } = req.params; // Lấy ID từ trên đường dẫn URL
+    const { title, author, price, published_year } = req.body; // Lấy dữ liệu mới gửi lên
+
+    const query = 'UPDATE books SET title = ?, author = ?, price = ?, published_year = ? WHERE id = ?';
+    
+    db.query(query, [title, author, price, published_year, id], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+        
+        // Kiểm tra xem có dòng nào bị ảnh hưởng không (nếu = 0 tức là ko tìm thấy ID)
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Không tìm thấy sách để sửa!' });
+        }
+        
+        res.json({ message: 'Cập nhật thành công!' });
+    });
+});
+
+// 4. XÓA (Delete)
+// Endpoint: DELETE /api/books/1 (Xóa sách có ID là 1)
+app.delete('/api/books/:id', (req, res) => {
+    const { id } = req.params;
+
+    const query = 'DELETE FROM books WHERE id = ?';
+    
+    db.query(query, [id], (err, result) => {
+        if (err) return res.status(500).json({ error: err.message });
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Không tìm thấy sách để xóa!' });
+        }
+
+        res.json({ message: 'Xóa thành công!' });
     });
 });
 
